@@ -16,6 +16,14 @@ def test_선택한_수면기록_CSV를_96행_읽는다():
     assert set(rows[0]) == {"날짜", "구분", "시간"}
 
 
+def test_현재_작업폴더와_무관하게_CSV를_읽는다(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    main.main(["수면기록"])
+
+    assert "읽은 행 수: 96" in capsys.readouterr().out
+
+
 def test_없는_CSV_오류를_숨기지_않는다(tmp_path):
     missing_path = tmp_path / "missing.csv"
 
