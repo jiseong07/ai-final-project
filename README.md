@@ -51,4 +51,4 @@ py -3 -m pytest -v
 
 ## Who — 작성자와 AI 사용
 
-GitHub 계정: [`jiseong07`](https://github.com/jiseong07). 학번은 공개 저장소에 기재하지 않았습니다. AI 사용 과정은 [`prompts.md`](prompts.md)에 기록했습니다.
+GitHub 계정: [`jiseong07`](https://github.com/jiseong07). 학번: `2026100636` · 이름: 전지성. AI 사용 과정은 [`prompts.md`](prompts.md)에 기록했습니다.
