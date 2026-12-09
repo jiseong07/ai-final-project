@@ -11,6 +11,7 @@ import argparse
 import csv
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 import config
 
@@ -157,7 +158,8 @@ def 화면만들기(root=None, 설정값=None):
 
     try:
         설정 = 설정값 if 설정값 is not None else config.설정()
-        행들 = 읽기(설정["파일"])
+        데이터_경로 = Path(__file__).resolve().parent / 설정["파일"]
+        행들 = 읽기(데이터_경로)
         남김, 버림 = 정제(행들, 설정)
     except (OSError, UnicodeError, csv.Error, KeyError) as exc:
         messagebox.showerror("데이터 불러오기 오류", str(exc), parent=root)
@@ -265,7 +267,8 @@ def main(argv=None):
 
     print("=== %s 분석 ===" % 설정["이름"])
 
-    행들 = 읽기(설정["파일"])
+    데이터_경로 = Path(__file__).resolve().parent / 설정["파일"]
+    행들 = 읽기(데이터_경로)
     print("읽은 행 수: %d" % len(행들))
 
     남김, 버림 = 정제(행들, 설정)
