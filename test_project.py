@@ -7,7 +7,7 @@ import main
 import pytest
 
 
-def test_selected_sleep_csv_loads_96_records():
+def test_선택한_수면기록_CSV를_96행_읽는다():
     csv_path = Path(__file__).parent / "data" / "수면기록.csv"
 
     rows = main.읽기(str(csv_path))
@@ -16,14 +16,14 @@ def test_selected_sleep_csv_loads_96_records():
     assert set(rows[0]) == {"날짜", "구분", "시간"}
 
 
-def test_missing_csv_error_is_not_silenced(tmp_path):
+def test_없는_CSV_오류를_숨기지_않는다(tmp_path):
     missing_path = tmp_path / "missing.csv"
 
     with pytest.raises(FileNotFoundError):
         main.읽기(str(missing_path))
 
 
-def test_clean_accepts_decimal_hours_and_inclusive_maximum():
+def test_소수_시간과_최댓값을_유효하게_처리한다():
     rows = [
         {"날짜": "2026-01-01", "구분": "평일", "시간": "7.5"},
         {"날짜": "2026-01-02", "구분": "평일", "시간": "24"},
@@ -35,7 +35,7 @@ def test_clean_accepts_decimal_hours_and_inclusive_maximum():
     assert sum(discarded.values()) == 0
 
 
-def test_clean_counts_empty_non_numeric_non_finite_and_out_of_range_values():
+def test_빈값과_잘못된_숫자와_범위초과를_구분한다():
     rows = [
         {"날짜": "2026-01-01", "구분": "평일", "시간": ""},
         {"날짜": "2026-01-02", "구분": "평일", "시간": "sleep"},
@@ -55,7 +55,7 @@ def test_clean_counts_empty_non_numeric_non_finite_and_out_of_range_values():
     }
 
 
-def test_report_prints_category_totals_counts_maxima_and_empty_result(capsys):
+def test_출력에_분류별_통계와_빈결과를_표시한다(capsys):
     rows = [
         ("2026-01-01", "평일", Decimal("7.5")),
         ("2026-01-02", "평일", Decimal("6.5")),
@@ -79,7 +79,7 @@ def test_report_prints_category_totals_counts_maxima_and_empty_result(capsys):
     assert "전체 평균: 분석할 행이 없습니다" in capsys.readouterr().out
 
 
-def test_period_comparison_groups_records_by_iso_week():
+def test_주별_집계가_ISO_주차로_묶는다():
     rows = [
         ("2026-01-05", "평일", Decimal("7.5")),
         ("2026-01-11", "주말", Decimal("8")),
@@ -104,7 +104,7 @@ def test_period_comparison_groups_records_by_iso_week():
     ]
 
 
-def test_period_comparison_groups_by_month_and_rejects_invalid_dates():
+def test_월별_집계와_잘못된_날짜를_검증한다():
     rows = [
         ("2026-02-01", "주말", Decimal("6")),
         ("2026-01-31", "주말", Decimal("8")),
@@ -132,12 +132,12 @@ def test_period_comparison_groups_by_month_and_rejects_invalid_dates():
         main.기간별_집계([("not-a-date", "평일", Decimal("7"))], "월")
 
 
-def test_period_comparison_rejects_unknown_period():
+def test_지원하지_않는_기간을_거부한다():
     with pytest.raises(ValueError, match="기간"):
         main.기간별_집계([], "일")
 
 
-def test_main_uses_cli_domain_and_config_default(monkeypatch):
+def test_명령줄_도메인과_기본설정을_사용한다(monkeypatch):
     selected = []
 
     def fake_settings(name=None):
@@ -153,7 +153,7 @@ def test_main_uses_cli_domain_and_config_default(monkeypatch):
     assert selected == ["수면기록", None]
 
 
-def test_main_passes_cli_domain_to_gui(monkeypatch):
+def test_GUI에_선택한_도메인을_전달한다(monkeypatch):
     received = []
 
     class FakeRoot:
@@ -169,3 +169,16 @@ def test_main_passes_cli_domain_to_gui(monkeypatch):
     main.main(["수면기록", "--gui"])
 
     assert received == [config.DOMAINS["수면기록"]]
+
+
+def test_분류_앞뒤_공백을_제거해_같은기록으로_묶는다():
+    rows = [
+        {"날짜": "2026-01-01", "구분": "평일 ", "시간": "7"},
+        {"날짜": "2026-01-02", "구분": "평일", "시간": "6"},
+    ]
+
+    kept, _ = main.정제(rows, config.설정())
+    grouped = main.집계하기(kept)
+
+    assert set(grouped) == {"평일"}
+    assert grouped["평일"]["합계"] == Decimal("13")
