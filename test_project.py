@@ -135,3 +135,37 @@ def test_period_comparison_groups_by_month_and_rejects_invalid_dates():
 def test_period_comparison_rejects_unknown_period():
     with pytest.raises(ValueError, match="기간"):
         main.기간별_집계([], "일")
+
+
+def test_main_uses_cli_domain_and_config_default(monkeypatch):
+    selected = []
+
+    def fake_settings(name=None):
+        selected.append(name)
+        return config.DOMAINS["수면기록"]
+
+    monkeypatch.setattr(main.config, "설정", fake_settings)
+    monkeypatch.setattr(main, "읽기", lambda _path: [])
+
+    main.main(["수면기록"])
+    main.main([])
+
+    assert selected == ["수면기록", None]
+
+
+def test_main_passes_cli_domain_to_gui(monkeypatch):
+    received = []
+
+    class FakeRoot:
+        def mainloop(self):
+            pass
+
+    monkeypatch.setattr(
+        main,
+        "화면만들기",
+        lambda **kwargs: received.append(kwargs["설정값"]) or FakeRoot(),
+    )
+
+    main.main(["수면기록", "--gui"])
+
+    assert received == [config.DOMAINS["수면기록"]]

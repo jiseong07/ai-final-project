@@ -12,20 +12,24 @@ CSV에 섞인 빈 값, 잘못된 숫자, 범위 밖 값을 구분해 분석하�
 
 ## How — 실행 방법
 
-저장소 루트에서 Python 3.14를 사용합니다.
+저장소 루트에서 Python 3을 사용합니다. Windows에서는 Python Launcher(`py`)를 이용합니다.
 
 ```powershell
-py -3.14 main.py
-py -3.14 main.py --gui
+py -3 main.py
+py -3 main.py 수면기록
+py -3 main.py --gui
+py -3 main.py 수면기록 --gui
 ```
 
-첫 번째 명령은 터미널 요약을 출력합니다. `--gui`는 주별·월별 비교표가 있는 Tkinter 창을 엽니다.
+도메인 이름을 생략하면 `config.py`의 `사용할_도메인` 값을 사용합니다. 이름을 명시하면 그 실행에서만 해당 도메인으로 바뀌며 설정 파일은 수정하지 않습니다. 이 저장소에는 수면기록 CSV만 포함되어 있으므로 다른 도메인을 실행하려면 해당 CSV도 `data/`에 있어야 합니다.
+
+첫 번째와 두 번째 명령은 터미널 요약을 출력합니다. `--gui`를 붙이면 주별·월별 비교표가 있는 Tkinter 창을 엽니다. 다른 운영체제에서는 `python3 main.py 수면기록`처럼 실행할 수 있습니다.
 
 개발 테스트를 설치하고 실행하려면:
 
 ```powershell
-py -3.14 -m pip install -r requirements-dev.txt
-py -3.14 -m pytest -v
+py -3 -m pip install -r requirements-dev.txt
+py -3 -m pytest -v
 ```
 
 ## 데이터와 처리 규칙
@@ -40,7 +44,7 @@ py -3.14 -m pytest -v
 
 ## When — 현재 상태
 
-명세 복원에 따른 버그 수정, 회귀 테스트, 출력이 유지되는 집계 리팩터링, 주별·월별 비교와 GUI 기능을 구현했습니다. `pytest` 테스트 8개가 통과합니다. 발표 영상은 작성자가 직접 녹화해 LMS에 제출해야 합니다.
+명세 복원에 따른 버그 수정, 회귀 테스트, 출력이 유지되는 집계 리팩터링, 주별·월별 비교, GUI 및 명령줄 도메인 선택을 구현했습니다. `pytest` 테스트 10개가 통과합니다. 발표 영상은 작성자가 직접 녹화해 LMS에 제출해야 합니다.
 
 발표 준비용 대본은 [`video_script.md`](video_script.md)에 있습니다. 영상 파일 자체는 본인 음성으로 녹화해 LMS에 제출해야 합니다.
 

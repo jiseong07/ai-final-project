@@ -3,7 +3,9 @@
 
 실행
     python main.py
+    python main.py 수면기록
     python main.py --gui
+    python main.py 수면기록 --gui
 """
 import argparse
 import csv
@@ -142,7 +144,7 @@ def 기간별_집계(남김, 기간):
     return 결과
 
 
-def 화면만들기(root=None):
+def 화면만들기(root=None, 설정값=None):
     """기간 비교 결과를 보여 주는 Tkinter 창을 만든다."""
     import tkinter as tk
     from tkinter import messagebox, ttk
@@ -151,7 +153,7 @@ def 화면만들기(root=None):
         root = tk.Tk()
 
     try:
-        설정 = config.설정()
+        설정 = 설정값 if 설정값 is not None else config.설정()
         행들 = 읽기(설정["파일"])
         남김, 버림 = 정제(행들, 설정)
     except (OSError, UnicodeError, csv.Error, KeyError) as exc:
@@ -241,17 +243,23 @@ def 화면만들기(root=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="기록 CSV를 분류별로 분석합니다.")
     parser.add_argument(
+        "도메인",
+        nargs="?",
+        choices=tuple(config.DOMAINS),
+        help="분석할 도메인 이름 (생략하면 config.py의 기본값)",
+    )
+    parser.add_argument(
         "--gui",
         action="store_true",
         help="기간 비교용 그래픽 화면을 엽니다",
     )
     arguments = parser.parse_args(argv)
+    설정 = config.설정(arguments.도메인)
 
     if arguments.gui:
-        화면만들기().mainloop()
+        화면만들기(설정값=설정).mainloop()
         return
 
-    설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
     행들 = 읽기(설정["파일"])
