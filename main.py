@@ -83,6 +83,14 @@ def 분류별_합계_행들(집계):
     ]
 
 
+def CSV_내보내기(집계, 경로):
+    """분류별 합계를 UTF-8 CSV 파일로 저장한다."""
+    with open(경로, "w", newline="", encoding="utf-8") as 파일:
+        writer = csv.writer(파일)
+        writer.writerow(("분류", "합계"))
+        writer.writerows(분류별_합계_행들(집계))
+
+
 def 표_찍기(집계, 단위):
     """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
     print()
@@ -111,10 +119,12 @@ def 표_찍기(집계, 단위):
         print("전체 평균: 분석할 행이 없습니다")
 
 
-def 분석하고_출력하기(남김, 설정):
+def 분석하고_출력하기(남김, 설정, csv_경로=None):
     """수면 기록을 집계하고 결과를 화면에 찍는다."""
     집계 = 집계하기(남김)
     표_찍기(집계, 설정["단위"])
+    if csv_경로 is not None:
+        CSV_내보내기(집계, csv_경로)
 
 
 def 기간별_집계(남김, 기간):
@@ -268,10 +278,17 @@ def main(argv=None):
         action="store_true",
         help="기간 비교용 그래픽 화면을 엽니다",
     )
+    parser.add_argument(
+        "--export-csv",
+        metavar="PATH",
+        help="분류별 합계를 CSV 파일로 저장합니다",
+    )
     arguments = parser.parse_args(argv)
     설정 = config.설정(arguments.도메인)
 
     if arguments.gui:
+        if arguments.export_csv is not None:
+            parser.error("--export-csv는 --gui와 함께 사용할 수 없습니다")
         화면만들기(설정값=설정).mainloop()
         return
 
@@ -287,7 +304,7 @@ def main(argv=None):
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    분석하고_출력하기(남김, 설정, arguments.export_csv)
 
 
 if __name__ == "__main__":

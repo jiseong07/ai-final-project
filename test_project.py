@@ -1,3 +1,4 @@
+import csv
 from decimal import Decimal
 from pathlib import Path
 import re
@@ -63,7 +64,7 @@ def test_빈값과_잘못된_숫자와_범위초과를_구분한다():
     }
 
 
-def test_출력에_분류별_통계와_빈결과를_표시한다(capsys):
+def test_출력에_분류별_통계와_빈결과를_표시한다(capsys, tmp_path):
     rows = [
         ("2026-01-01", "평일", Decimal("7.5")),
         ("2026-01-02", "평일", Decimal("6.5")),
@@ -82,9 +83,22 @@ def test_출력에_분류별_통계와_빈결과를_표시한다(capsys):
     assert re.search(r"평일\s+7\.5\s+시간", output)
     assert "전체 평균: 7.0 시간" in output
 
-    main.분석하고_출력하기([], config.설정())
+    csv_path = tmp_path / "summary.csv"
+    main.main(["수면기록", "--export-csv", str(csv_path)])
+    with csv_path.open(encoding="utf-8", newline="") as output_file:
+        exported = list(csv.DictReader(output_file))
+    assert exported == [
+        {"분류": "평일", "합계": "465.1"},
+        {"분류": "주말", "합계": "216.1"},
+    ]
 
+    empty_csv_path = tmp_path / "empty.csv"
+    main.분석하고_출력하기([], config.설정(), str(empty_csv_path))
     assert "전체 평균: 분석할 행이 없습니다" in capsys.readouterr().out
+    with empty_csv_path.open(encoding="utf-8", newline="") as output_file:
+        reader = csv.DictReader(output_file)
+        assert reader.fieldnames == ["분류", "합계"]
+        assert list(reader) == []
 
 
 def test_주별_집계가_ISO_주차로_묶는다():
