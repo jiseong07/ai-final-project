@@ -3,8 +3,11 @@
 
 실행
     python main.py
+    python main.py --gui
 """
+import argparse
 import csv
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 import config
@@ -98,7 +101,156 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
-def main():
+def 기간별_집계(남김, 기간):
+    """유효한 기록을 ISO 주간 또는 월간 합계와 평균으로 묶는다."""
+    if 기간 not in ("주", "월"):
+        raise ValueError("기간은 '주' 또는 '월'이어야 합니다")
+
+    집계 = {}
+    for 날짜, 분류, 값 in 남김:
+        try:
+            날짜값 = date.fromisoformat(날짜)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"날짜는 YYYY-MM-DD 형식이어야 합니다: {날짜!r}"
+            ) from exc
+
+        if 날짜값.isoformat() != 날짜:
+            raise ValueError(f"날짜는 YYYY-MM-DD 형식이어야 합니다: {날짜!r}")
+
+        if 기간 == "주":
+            연도, 주차, _ = 날짜값.isocalendar()
+            기간키 = f"{연도}-W{주차:02d}"
+        else:
+            기간키 = 날짜값.strftime("%Y-%m")
+
+        if 기간키 not in 집계:
+            집계[기간키] = {"합계": Decimal("0"), "건수": 0}
+        집계[기간키]["합계"] += 값
+        집계[기간키]["건수"] += 1
+
+    결과 = []
+    for 기간키 in sorted(집계):
+        합계 = 집계[기간키]["합계"]
+        건수 = 집계[기간키]["건수"]
+        결과.append({
+            "기간": 기간키,
+            "합계": 합계,
+            "건수": 건수,
+            "평균": 합계 / 건수,
+        })
+    return 결과
+
+
+def 화면만들기(root=None):
+    """기간 비교 결과를 보여 주는 Tkinter 창을 만든다."""
+    import tkinter as tk
+    from tkinter import messagebox, ttk
+
+    if root is None:
+        root = tk.Tk()
+
+    try:
+        설정 = config.설정()
+        행들 = 읽기(설정["파일"])
+        남김, 버림 = 정제(행들, 설정)
+    except (OSError, UnicodeError, csv.Error, KeyError) as exc:
+        messagebox.showerror("데이터 불러오기 오류", str(exc), parent=root)
+        root.destroy()
+        return root
+
+    root.title(f"{설정['이름']} 기간 비교")
+    root.geometry("720x460")
+    root.minsize(600, 360)
+
+    frame = ttk.Frame(root, padding=16)
+    frame.pack(fill="both", expand=True)
+    ttk.Label(
+        frame,
+        text=f"{설정['이름']} 기간 비교",
+        font=("Segoe UI", 16, "bold"),
+    ).pack(anchor="w", pady=(0, 8))
+
+    if 남김:
+        평균 = sum((값 for _, _, 값 in 남김), Decimal("0")) / len(남김)
+        상태 = (
+            f"읽은 행 {len(행들)} · 분석 {len(남김)} · "
+            f"버린 행 {sum(버림.values())} · 전체 평균 {평균:.1f} {설정['단위']}"
+        )
+    else:
+        상태 = f"읽은 행 {len(행들)} · 분석할 유효 행이 없습니다"
+    ttk.Label(frame, text=상태).pack(anchor="w", pady=(0, 12))
+
+    controls = ttk.Frame(frame)
+    controls.pack(fill="x", pady=(0, 8))
+    ttk.Label(controls, text="비교 단위").pack(side="left")
+    선택값 = tk.StringVar(root, value="주별")
+    선택 = ttk.Combobox(
+        controls,
+        textvariable=선택값,
+        values=("주별", "월별"),
+        state="readonly",
+        width=10,
+    )
+    선택.pack(side="left", padx=(8, 12))
+
+    표 = ttk.Treeview(
+        frame,
+        columns=("기간", "합계", "기록 수", "평균"),
+        show="headings",
+        height=12,
+    )
+    표.heading("기간", text="기간")
+    표.heading("합계", text=f"합계 ({설정['단위']})")
+    표.heading("기록 수", text="기록 수")
+    표.heading("평균", text=f"평균 ({설정['단위']})")
+    표.column("기간", width=160, anchor="center")
+    표.column("합계", width=150, anchor="e")
+    표.column("기록 수", width=120, anchor="e")
+    표.column("평균", width=150, anchor="e")
+    표.pack(fill="both", expand=True)
+
+    def 비교표갱신(_event=None):
+        단위 = "주" if 선택값.get() == "주별" else "월"
+        try:
+            결과 = 기간별_집계(남김, 단위)
+        except ValueError as exc:
+            messagebox.showerror("기간 비교 오류", str(exc), parent=root)
+            return
+
+        for item in 표.get_children():
+            표.delete(item)
+        for 항목 in 결과:
+            표.insert(
+                "",
+                "end",
+                values=(
+                    항목["기간"],
+                    format(항목["합계"], ","),
+                    항목["건수"],
+                    format(항목["평균"].quantize(Decimal("0.1")), ","),
+                ),
+            )
+
+    ttk.Button(controls, text="비교", command=비교표갱신).pack(side="left")
+    선택.bind("<<ComboboxSelected>>", 비교표갱신)
+    비교표갱신()
+    return root
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="기록 CSV를 분류별로 분석합니다.")
+    parser.add_argument(
+        "--gui",
+        action="store_true",
+        help="기간 비교용 그래픽 화면을 엽니다",
+    )
+    arguments = parser.parse_args(argv)
+
+    if arguments.gui:
+        화면만들기().mainloop()
+        return
+
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 

@@ -77,3 +77,61 @@ def test_report_prints_category_totals_counts_maxima_and_empty_result(capsys):
     main.분석하고_출력하기([], config.설정())
 
     assert "전체 평균: 분석할 행이 없습니다" in capsys.readouterr().out
+
+
+def test_period_comparison_groups_records_by_iso_week():
+    rows = [
+        ("2026-01-05", "평일", Decimal("7.5")),
+        ("2026-01-11", "주말", Decimal("8")),
+        ("2026-01-12", "평일", Decimal("6")),
+    ]
+
+    summary = main.기간별_집계(rows, "주")
+
+    assert summary == [
+        {
+            "기간": "2026-W02",
+            "합계": Decimal("15.5"),
+            "건수": 2,
+            "평균": Decimal("7.75"),
+        },
+        {
+            "기간": "2026-W03",
+            "합계": Decimal("6"),
+            "건수": 1,
+            "평균": Decimal("6"),
+        },
+    ]
+
+
+def test_period_comparison_groups_by_month_and_rejects_invalid_dates():
+    rows = [
+        ("2026-02-01", "주말", Decimal("6")),
+        ("2026-01-31", "주말", Decimal("8")),
+        ("2026-01-01", "평일", Decimal("7")),
+    ]
+
+    summary = main.기간별_집계(rows, "월")
+
+    assert summary == [
+        {
+            "기간": "2026-01",
+            "합계": Decimal("15"),
+            "건수": 2,
+            "평균": Decimal("7.5"),
+        },
+        {
+            "기간": "2026-02",
+            "합계": Decimal("6"),
+            "건수": 1,
+            "평균": Decimal("6"),
+        },
+    ]
+
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        main.기간별_집계([("not-a-date", "평일", Decimal("7"))], "월")
+
+
+def test_period_comparison_rejects_unknown_period():
+    with pytest.raises(ValueError, match="기간"):
+        main.기간별_집계([], "일")
